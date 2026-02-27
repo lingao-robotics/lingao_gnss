@@ -1,0 +1,19 @@
+device:
+  transport_type: serial     # serial / tcp / udp
+  port: /dev/lingao_xrtk
+  baudrate: 115200
+  # TCP 模式参数（transport_type=tcp 时生效）
+  tcp_host: ""
+  tcp_port: 0
+
+ntrip:
+  enabled: false
+  host: ""
+  port: 8002
+  user: ""
+  password: ""
+  mountpoint: "RTCM33_GRCEJ"
+  gga_interval: 1
+
+remote:
+  enabled: false

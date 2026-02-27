@@ -1,0 +1,25 @@
+# BESTNAV - Best navigation position and velocity (ID:2118 / ID:2119)
+std_msgs/Header             header
+GnssHeader                  gnss_header
+SolutionStatus              sol_status
+PositionOrVelocityType      pos_type
+float64                     lat
+float64                     lon
+float64                     hgt
+float32                     undulation
+uint32                      datum_id
+float32                     lat_stdev
+float32                     lon_stdev
+float32                     hgt_stdev
+string                      stn_id
+float32                     diff_age
+float32                     sol_age
+uint8                       num_svs
+uint8                       num_sol_svs
+SolutionStatus              vel_sol_status
+PositionOrVelocityType      vel_type
+float64                     hor_spd
+float64                     trk_gnd
+float64                     vert_spd
+float32                     hor_spd_stdev
+float32                     vert_spd_stdev

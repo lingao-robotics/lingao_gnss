@@ -1,0 +1,22 @@
+# LingAo GNSS 驱动参数配置（ROS2 参数文件格式）
+/**:
+  ros__parameters:
+    device:
+      transport_type: serial     # serial / tcp / udp
+      port: /dev/lingao_xrtk
+      baudrate: 115200
+      # TCP 模式参数（transport_type=tcp 时生效）
+      tcp_host: ""
+      tcp_port: 0
+
+    ntrip:
+      enabled: false
+      host: ""
+      port: 8003
+      user: ""
+      password: ""
+      mountpoint: "RTCM33_GRCEJ"
+      gga_interval: 1
+
+    remote:
+      enabled: false             # 禁用时远程配置不生效

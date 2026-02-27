@@ -1,0 +1,11 @@
+# freq 为频率 Hz，范围 [0.1, 20.0]
+topics:
+  BESTNAV:   {topic: bestnav,  frame_id: gnss, freq: 20.0}
+  BESTNAVH:  {topic: bestnavh, frame_id: gnss, freq: 20.0}
+  HEADING:   {topic: heading,  frame_id: gnss, freq: 20.0}
+
+  # BESTPOS 和 BESTPOSH 跟随对应 BESTNAV/BESTNAVH 频率
+  BESTPOS:   {topic: bestpos,  frame_id: gnss}
+  BESTPOSH:  {topic: bestposh, frame_id: gnss}
+  GPSFix:    {topic: gps,      frame_id: gnss}
+  NavSatFix: {topic: fix,      frame_id: gnss}

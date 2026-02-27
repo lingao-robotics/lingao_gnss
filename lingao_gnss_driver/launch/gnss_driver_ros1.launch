@@ -1,0 +1,15 @@
+<launch>
+  <arg name="driver_params" default="$(find lingao_gnss_driver)/config/ros1/driver_params.yaml" />
+  <arg name="topics_params" default="$(find lingao_gnss_driver)/config/ros1/msg_topics.yaml" />
+
+  <node pkg="lingao_gnss_driver"
+        type="gnss_driver_node"
+        name="gnss_driver_node"
+        ns="lingao_gnss"
+        output="screen">
+    <env name="LANG" value="C.UTF-8" />
+    <env name="LC_ALL" value="C.UTF-8" />
+    <rosparam command="load" file="$(arg driver_params)" />
+    <rosparam command="load" file="$(arg topics_params)" />
+  </node>
+</launch>
