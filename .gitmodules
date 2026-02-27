@@ -1,0 +1,6 @@
+[submodule "lingao_xrtk_sdk"]
+	path = lingao_xrtk_sdk
+	url = https://gitee.com/lingao-Robotics/lingao_xrtk_sdk.git
+[submodule "lingao_ntrip_sdk"]
+	path = lingao_ntrip_sdk
+	url = https://gitee.com/lingao-Robotics/lingao_ntrip_sdk.git
