@@ -167,10 +167,6 @@ if(LINGAO_GNSS_USE_ROS2)
         DESTINATION share/${PROJECT_NAME}/launch
     )
 
-    install(DIRECTORY doc/
-        DESTINATION share/${PROJECT_NAME}/doc
-    )
-
     ament_package()
 else()
     install(TARGETS gnss_driver_node
@@ -183,9 +179,5 @@ else()
 
     install(FILES launch/gnss_driver_ros1.launch
         DESTINATION ${CATKIN_PACKAGE_SHARE_DESTINATION}/launch
-    )
-
-    install(DIRECTORY doc/
-        DESTINATION ${CATKIN_PACKAGE_SHARE_DESTINATION}/doc
     )
 endif()
