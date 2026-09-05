@@ -1,0 +1,25 @@
+uint8 SYSTEM_GPS=0
+uint8 SYSTEM_GLONASS=1
+uint8 SYSTEM_SBAS=2
+uint8 SYSTEM_GALILEO=3
+uint8 SYSTEM_BEIDOU=4
+uint8 SYSTEM_QZSS=5
+uint8 SYSTEM_IRNSS=6
+
+uint16 system_frequency
+uint16 prn
+uint8 system
+uint8 signal_type
+int8 glonass_frequency_channel
+float64 carrier_frequency_hz
+float64 pseudorange_m
+float64 carrier_phase_cycles
+float64 doppler_hz
+float64 pseudorange_std_m
+float64 carrier_phase_std_cycles
+float64 cn0_dbhz
+float64 lock_time_s
+bool pseudorange_valid
+bool carrier_phase_valid
+bool l2c_flag
+uint32 tracking_status

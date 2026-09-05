@@ -1,0 +1,13 @@
+std_msgs/Header header
+N4BinaryHeader receiver_header
+float64 alpha0
+float64 alpha1
+float64 alpha2
+float64 alpha3
+float64 beta0
+float64 beta1
+float64 beta2
+float64 beta3
+uint16 source_satellite_id
+uint16 reference_week
+uint32 reference_time_ms

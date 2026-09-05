@@ -1,0 +1,14 @@
+std_msgs/Header header
+N4BinaryHeader receiver_header
+float64 clock_bias_s
+float64 clock_drift_s_s
+int32 current_leap_seconds
+uint32 reference_time_s
+uint32 reference_week
+uint32 future_leap_second_week
+uint32 future_leap_second_day
+int32 future_leap_seconds
+float64 galileo_gps_clock_bias_s
+float64 galileo_gps_clock_drift_s_s
+uint32 galileo_gps_reference_time_s
+uint32 galileo_gps_reference_week

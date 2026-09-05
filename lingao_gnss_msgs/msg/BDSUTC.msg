@@ -1,0 +1,8 @@
+std_msgs/Header header
+N4BinaryHeader receiver_header
+float64 clock_bias_s
+float64 clock_drift_s_s
+uint32 future_leap_second_week
+uint32 future_leap_second_day
+int32 current_leap_seconds
+int32 future_leap_seconds

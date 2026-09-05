@@ -1,0 +1,15 @@
+uint8 TIME_REFERENCE_GPST=0
+uint8 TIME_REFERENCE_BDST=1
+
+string message_name
+uint16 message_id
+uint16 payload_length
+uint32 sequence_number
+uint8 time_reference
+uint8 time_status
+uint16 week_number
+uint32 week_milliseconds
+uint32 protocol_version
+uint8 leap_seconds
+uint16 output_delay_ms
+uint8 cpu_idle_percent
