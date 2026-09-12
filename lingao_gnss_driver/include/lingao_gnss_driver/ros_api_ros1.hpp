@@ -7,10 +7,12 @@
 #pragma once
 
 #include <algorithm>
+#include <chrono>
 #include <cstddef>
 #include <memory>
 #include <ros/ros.h>
 #include <string>
+#include <utility>
 
 namespace lingao::gnss {
 
@@ -23,8 +25,10 @@ public:
     template <typename MsgT>
     ros::Publisher create_publisher(
         const std::string &topic,
-        size_t queue_size = 10) {
-        return m_nh.advertise<MsgT>(topic, static_cast<uint32_t>(queue_size));
+        size_t queue_size = 10,
+        bool latch = false) {
+        return m_nh.advertise<MsgT>(
+            topic, static_cast<uint32_t>(queue_size), latch);
     }
 
     template <typename T>
@@ -37,6 +41,17 @@ public:
 
         m_private_nh.setParam(param_name, default_value);
         return default_value;
+    }
+
+    template <typename Rep, typename Period, typename CallbackT>
+    ros::WallTimer create_wall_timer(
+        const std::chrono::duration<Rep, Period> &period,
+        CallbackT &&callback) {
+        const auto seconds = std::chrono::duration<double>(period).count();
+        return m_nh.createWallTimer(
+            ros::WallDuration(seconds),
+            [handler = std::forward<CallbackT>(callback)](
+                const ros::WallTimerEvent &) mutable { handler(); });
     }
 
     ros::Time now() const { return ros::Time::now(); }
@@ -65,6 +80,7 @@ private:
 };
 
 using RosNodePtr = std::shared_ptr<RosNodeBase>;
+using RosTimer = ros::WallTimer;
 
 inline void RosInit(int argc, char **argv) {
     ros::init(argc, argv, "gnss_driver_node");
@@ -96,6 +112,22 @@ inline RosPublisher<MsgT> CreatePublisher(
 }
 
 template <typename MsgT>
+inline RosPublisher<MsgT> CreateSensorPublisher(
+    RosNodeBase *node,
+    const std::string &topic,
+    size_t queue_size) {
+    return node->create_publisher<MsgT>(topic, queue_size);
+}
+
+template <typename MsgT>
+inline RosPublisher<MsgT> CreateTransientLocalPublisher(
+    RosNodeBase *node,
+    const std::string &topic,
+    size_t queue_size) {
+    return node->create_publisher<MsgT>(topic, queue_size, true);
+}
+
+template <typename MsgT>
 inline void Publish(const RosPublisher<MsgT> &pub, const MsgT &msg) {
     if (pub) {
         pub.publish(msg);
@@ -104,6 +136,18 @@ inline void Publish(const RosPublisher<MsgT> &pub, const MsgT &msg) {
 
 inline bool HasSubscribers(const ros::Publisher &pub) {
     return pub && pub.getNumSubscribers() > 0;
+}
+
+inline size_t GetSubscriptionCount(const ros::Publisher &pub) {
+    return pub ? pub.getNumSubscribers() : 0;
+}
+
+template <typename Rep, typename Period, typename CallbackT>
+inline RosTimer CreateWallTimer(
+    RosNodeBase *node,
+    const std::chrono::duration<Rep, Period> &period,
+    CallbackT &&callback) {
+    return node->create_wall_timer(period, std::forward<CallbackT>(callback));
 }
 
 template <typename T>

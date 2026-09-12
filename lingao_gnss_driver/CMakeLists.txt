@@ -101,9 +101,12 @@ endif()
 # =============================================================================
 set(DRIVER_SOURCES
     src/gnss_driver_node.cpp
+    src/ephemeris_cache.cpp
+    src/message_conversions.cpp
     src/handlers/bestnav_ros_handler.cpp
     src/handlers/bestnavh_ros_handler.cpp
     src/handlers/heading_ros_handler.cpp
+    src/handlers/obsvm_ros_handler.cpp
     src/std_msg_adapter.cpp
     src/ntrip_module.cpp
 )
@@ -152,6 +155,52 @@ target_compile_options(gnss_driver_node PRIVATE
 )
 
 # =============================================================================
+# 测试
+# =============================================================================
+if(BUILD_TESTING)
+    if(LINGAO_GNSS_USE_ROS2)
+        find_package(ament_cmake_gtest REQUIRED)
+        ament_add_gtest(gnss_message_conversions_test
+            test/gnss_message_conversions_test.cpp
+            src/ephemeris_cache.cpp
+            src/message_conversions.cpp
+            src/handlers/obsvm_ros_handler.cpp
+        )
+        if(TARGET gnss_message_conversions_test)
+            target_include_directories(gnss_message_conversions_test PRIVATE
+                ${CMAKE_CURRENT_SOURCE_DIR}/include
+            )
+            ament_target_dependencies(gnss_message_conversions_test
+                rclcpp
+                std_msgs
+                sensor_msgs
+                gps_msgs
+                lingao_gnss_msgs
+            )
+            target_link_libraries(gnss_message_conversions_test ${LINGAO_XRTK_LINK_TARGET})
+        endif()
+    else()
+        catkin_add_gtest(gnss_message_conversions_test
+            test/gnss_message_conversions_test.cpp
+            src/ephemeris_cache.cpp
+            src/message_conversions.cpp
+            src/handlers/obsvm_ros_handler.cpp
+        )
+        if(TARGET gnss_message_conversions_test)
+            target_include_directories(gnss_message_conversions_test PRIVATE
+                ${CMAKE_CURRENT_SOURCE_DIR}/include
+                ${catkin_INCLUDE_DIRS}
+            )
+            add_dependencies(gnss_message_conversions_test ${catkin_EXPORTED_TARGETS})
+            target_link_libraries(gnss_message_conversions_test
+                ${LINGAO_XRTK_LINK_TARGET}
+                ${catkin_LIBRARIES}
+            )
+        endif()
+    endif()
+endif()
+
+# =============================================================================
 # 安装
 # =============================================================================
 if(LINGAO_GNSS_USE_ROS2)
@@ -177,7 +226,9 @@ else()
         DESTINATION ${CATKIN_PACKAGE_SHARE_DESTINATION}/config
     )
 
-    install(FILES launch/gnss_driver_ros1.launch
+    install(FILES
+        launch/gnss_driver_ros1.launch
+        launch/gnss_raw_data_ros1.launch
         DESTINATION ${CATKIN_PACKAGE_SHARE_DESTINATION}/launch
     )
 endif()

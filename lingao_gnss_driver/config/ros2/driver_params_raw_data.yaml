@@ -1,0 +1,21 @@
+# 原始 GNSS 数据采集配置。仅设置主机串口，不修改接收机端口或保存配置。
+/**:
+  ros__parameters:
+    device:
+      transport_type: serial
+      port: /dev/lingao_xrtk
+      baudrate: 921600
+      tcp_host: ""
+      tcp_port: 0
+
+    ntrip:
+      enabled: false
+      host: ""
+      port: 8003
+      user: ""
+      password: ""
+      mountpoint: "RTCM33_GRCEJ"
+      gga_interval: 1
+
+    remote:
+      enabled: false

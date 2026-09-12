@@ -112,8 +112,8 @@ ros2 launch lingao_gnss_driver gnss_driver.launch.py \
 首次使用串口设备前，建议安装 udev 规则（`config/50-lingao_rtk.rules`）：
 
 ```bash
-cd ~/lingao_ws/src/lingao_ros/lingao_base/lingao_gnss_driver/
-sudo cp 50-lingao_rtk.rules /etc/udev/rules.d/
+cd ~/lingao_ws/src/lingao_gnss/lingao_gnss_driver/
+sudo cp config/50-lingao_rtk.rules /etc/udev/rules.d/
 sudo udevadm control --reload-rules
 sudo udevadm trigger
 ```

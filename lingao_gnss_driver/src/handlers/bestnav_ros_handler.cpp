@@ -143,8 +143,9 @@ bool BestNavRosHandler::DecodeBinary(const lingao::xrtk::RawMessage &msg) {
             payload->vel_type);
     }
 
-    // === 更新 NTRIP 模块位置 ===
-    if (m_ntrip) {
+    // === 仅使用有效位置解更新 NTRIP 模块位置 ===
+    if (m_ntrip &&
+        payload->p_sol_status == rosmsg::SolutionStatus::SOL_COMPUTED) {
         m_ntrip->UpdatePosition(payload->lat, payload->lon);
     }
 

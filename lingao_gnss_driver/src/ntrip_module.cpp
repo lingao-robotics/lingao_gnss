@@ -7,12 +7,55 @@
 #include "lingao_gnss_driver/ntrip_module.hpp"
 #include "lingao_gnss_driver/ros_api.hpp"
 
+#include <chrono>
+
 #if defined(LINGAO_GNSS_ENABLE_NTRIP)
 #include "lingao_ntrip_sdk/ntrip_config.hpp"
 #include "lingao_ntrip_sdk/ntrip_receiver_manager.hpp"
 #endif
 
 namespace lingao::gnss {
+
+#if defined(LINGAO_GNSS_ENABLE_NTRIP)
+NtripModule::Status NtripModule::StatusFromState(
+    lingao::ntrip::NtripState state) {
+    using NtripState = lingao::ntrip::NtripState;
+    switch (state) {
+        case NtripState::WaitingLLA:
+            return NtripModule::Status::NotStarted;
+        case NtripState::Connecting:
+        case NtripState::Reconnecting:
+            return NtripModule::Status::Connecting;
+        case NtripState::Running:
+            return NtripModule::Status::Connected;
+        case NtripState::Disconnected:
+        case NtripState::Error:
+            return NtripModule::Status::Disconnected;
+    }
+    return NtripModule::Status::Disconnected;
+}
+
+NtripModule::Status NtripModule::StatusFromError(
+    lingao::ntrip::NtripError error) {
+    using NtripError = lingao::ntrip::NtripError;
+    switch (error) {
+        case NtripError::None:
+            return NtripModule::Status::Disconnected;
+        case NtripError::BadPassword:
+            return NtripModule::Status::AuthError;
+        case NtripError::RequestError:
+            return NtripModule::Status::MountpointError;
+        case NtripError::RecvTimeout:
+            return NtripModule::Status::StreamTimeout;
+        case NtripError::NetworkError:
+        case NtripError::ConnectTimeout:
+        case NtripError::SocketError:
+        case NtripError::ReconnectFailed:
+            return NtripModule::Status::Disconnected;
+    }
+    return NtripModule::Status::Disconnected;
+}
+#endif
 
 NtripModule::NtripModule() = default;
 
@@ -26,6 +69,12 @@ void NtripModule::Initialize(
 
     m_node = node;
     m_device = device;
+    m_statusPublisher =
+        CreatePublisher<rosmsg::UInt8>(node, "/lingao_ntrip/status", 1);
+    m_statusTimer = CreateWallTimer(
+        node, std::chrono::seconds(1), [this]() { PublishStatus(); });
+    SetStatus(Status::Disabled);
+    PublishStatus();
 
 #if !defined(LINGAO_GNSS_ENABLE_NTRIP)
     m_enabled = false;
@@ -35,9 +84,11 @@ void NtripModule::Initialize(
     // 从 ROS 参数读取 NTRIP 配置
     m_enabled = node->declare_parameter("ntrip.enabled", false);
     if (!m_enabled) {
+        SetStatus(Status::Disabled);
         LGNSS_INFO(node, "NTRIP service is disabled");
         return;
     }
+    SetStatus(Status::NotStarted);
 
     lingao::ntrip::NtripConfig config;
     config.host = node->declare_parameter("ntrip.host", std::string(""));
@@ -53,6 +104,7 @@ void NtripModule::Initialize(
 
     if (config.host.empty() || config.mountpoint.empty()) {
         LGNSS_WARN(node, "NTRIP config incomplete (empty host/mountpoint), skip start");
+        SetStatus(Status::ConfigError);
         m_enabled = false;
         return;
     }
@@ -63,9 +115,11 @@ void NtripModule::Initialize(
     // 设置 RTCM 数据回调：转发到设备
     m_ntrip->SetRtcmCallback(
         [this](const uint8_t *data, size_t len) {
-            if (m_device) {
-                m_device->WriteRawData(data, len);
+            if (!m_device || !m_device->WriteRawData(data, len)) {
+                SetStatus(Status::OutputError);
+                return;
             }
+            SetStatus(Status::Active);
         });
 
     // 设置状态回调
@@ -73,10 +127,26 @@ void NtripModule::Initialize(
         [this](lingao::ntrip::NtripState old_state,
                lingao::ntrip::NtripState new_state) {
             (void)old_state;
-            (void)new_state;
+            if (new_state != lingao::ntrip::NtripState::Error) {
+                const bool alreadyActive =
+                    new_state == lingao::ntrip::NtripState::Running &&
+                    m_status.load(std::memory_order_relaxed) ==
+                        static_cast<std::uint8_t>(Status::Active);
+                if (!alreadyActive) {
+                    SetStatus(StatusFromState(new_state));
+                }
+            }
             // LGNSS_INFO(m_node, "[NTRIP] state changed: %s -> %s",
             //            lingao::ntrip::NtripStateToString(old_state),
             //            lingao::ntrip::NtripStateToString(new_state));
+        });
+
+    m_ntrip->SetErrorCallback(
+        [this](lingao::ntrip::NtripError error, const std::string &detail) {
+            SetStatus(StatusFromError(error));
+            LGNSS_ERROR(
+                m_node, "[NTRIP] %s: %s",
+                lingao::ntrip::NtripErrorToString(error), detail.c_str());
         });
 
     // 设置日志回调
@@ -102,9 +172,20 @@ void NtripModule::Initialize(
     // 启动连接
     if (!m_ntrip->Connect()) {
         LGNSS_ERROR(node, "Failed to start NTRIP service");
+        SetStatus(Status::Disconnected);
         m_enabled = false;
     }
 #endif
+}
+
+void NtripModule::SetStatus(Status status) {
+    m_status.store(static_cast<std::uint8_t>(status), std::memory_order_relaxed);
+}
+
+void NtripModule::PublishStatus() {
+    rosmsg::UInt8 message;
+    message.data = m_status.load(std::memory_order_relaxed);
+    Publish(m_statusPublisher, message);
 }
 
 void NtripModule::Stop() {
@@ -115,6 +196,7 @@ void NtripModule::Stop() {
     }
 #endif
     m_enabled = false;
+    SetStatus(Status::Disabled);
 }
 
 void NtripModule::UpdatePosition(double lat, double lon) {

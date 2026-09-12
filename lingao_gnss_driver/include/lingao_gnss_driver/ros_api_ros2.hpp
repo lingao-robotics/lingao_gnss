@@ -6,15 +6,18 @@
 
 #pragma once
 
+#include <chrono>
 #include <cstddef>
 #include <memory>
 #include <rclcpp/rclcpp.hpp>
 #include <string>
+#include <utility>
 
 namespace lingao::gnss {
 
 using RosNodeBase = rclcpp::Node;
 using RosNodePtr = std::shared_ptr<RosNodeBase>;
+using RosTimer = rclcpp::TimerBase::SharedPtr;
 
 inline void RosInit(int argc, char **argv) {
     rclcpp::init(argc, argv);
@@ -46,6 +49,26 @@ inline RosPublisher<MsgT> CreatePublisher(
 }
 
 template <typename MsgT>
+inline RosPublisher<MsgT> CreateSensorPublisher(
+    RosNodeBase *node,
+    const std::string &topic,
+    size_t queue_size) {
+    auto qos = rclcpp::QoS(rclcpp::KeepLast(queue_size));
+    qos.best_effort().durability_volatile();
+    return node->create_publisher<MsgT>(topic, qos);
+}
+
+template <typename MsgT>
+inline RosPublisher<MsgT> CreateTransientLocalPublisher(
+    RosNodeBase *node,
+    const std::string &topic,
+    size_t queue_size) {
+    auto qos = rclcpp::QoS(rclcpp::KeepLast(queue_size));
+    qos.reliable().transient_local();
+    return node->create_publisher<MsgT>(topic, qos);
+}
+
+template <typename MsgT>
 inline void Publish(const RosPublisher<MsgT> &pub, const MsgT &msg) {
     if (pub) {
         pub->publish(msg);
@@ -56,6 +79,19 @@ inline void Publish(const RosPublisher<MsgT> &pub, const MsgT &msg) {
 template <typename PublisherT>
 inline bool HasSubscribers(const PublisherT &pub) {
     return pub && pub->get_subscription_count() > 0;
+}
+
+template <typename PublisherT>
+inline size_t GetSubscriptionCount(const PublisherT &pub) {
+    return pub ? pub->get_subscription_count() : 0;
+}
+
+template <typename Rep, typename Period, typename CallbackT>
+inline RosTimer CreateWallTimer(
+    RosNodeBase *node,
+    const std::chrono::duration<Rep, Period> &period,
+    CallbackT &&callback) {
+    return node->create_wall_timer(period, std::forward<CallbackT>(callback));
 }
 
 template <typename T>

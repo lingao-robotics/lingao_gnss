@@ -13,13 +13,17 @@
 
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 #include <clocale>
 
+#include "lingao_gnss_driver/ephemeris_cache.hpp"
 #include "lingao_gnss_driver/ros_api.hpp"
 #include "lingao_gnss_driver/handlers/bestnav_ros_handler.hpp"
 #include "lingao_gnss_driver/handlers/bestnavh_ros_handler.hpp"
 #include "lingao_gnss_driver/handlers/heading_ros_handler.hpp"
+#include "lingao_gnss_driver/handlers/obsvm_ros_handler.hpp"
+#include "lingao_gnss_driver/handlers/satellite_ros_handlers.hpp"
 #include "lingao_gnss_driver/std_msg_adapter.hpp"
 #include "lingao_gnss_driver/ntrip_module.hpp"
 
@@ -99,6 +103,10 @@ public:
                 }
             }
 
+            if (m_ephemeris_cache) {
+                QueryCurrentEphemerides();
+            }
+
             // 8. 启动 NTRIP
             m_ntrip->Initialize(this, m_device.get());
         } else {
@@ -116,6 +124,7 @@ private:
     std::unique_ptr<lingao::xrtk::XrtkDeviceManager> m_device;
     std::shared_ptr<StdMsgAdapter> m_std_adapter;
     std::shared_ptr<NtripModule> m_ntrip;
+    std::shared_ptr<EphemerisCache> m_ephemeris_cache;
     std::vector<std::shared_ptr<RosHandlerBase>> m_handlers;
 
     /**
@@ -153,15 +162,18 @@ private:
     TopicConfig LoadTopicConfig(
         const std::string &name,
         const std::string &default_topic,
-        const std::string &default_frame_id) {
+        const std::string &default_frame_id,
+        double default_freq = 10.0,
+        bool default_enabled = true) {
 
         TopicConfig config;
         std::string prefix = "topics." + name + ".";
 
-        // 检查话题是否在参数中配置
+        // 读取话题属性与显式启用开关
         config.topic = DeclareParameter(this, prefix + "topic", default_topic);
         config.frame_id = DeclareParameter(this, prefix + "frame_id", default_frame_id);
-        config.freq = DeclareParameter(this, prefix + "freq", 10.0);
+        config.freq = DeclareParameter(this, prefix + "freq", default_freq);
+        config.enabled = DeclareParameter(this, prefix + "enabled", default_enabled);
 
         // 频率限制 [0.1, 20.0]
         if (config.freq < 0.1) {
@@ -175,8 +187,48 @@ private:
             config.freq = 20.0;
         }
 
-        config.enabled = true;
         return config;
+    }
+
+    template <typename HandlerT>
+    void AddHandler(const TopicConfig &config) {
+        if (!config.enabled) {
+            return;
+        }
+
+        auto handler = std::make_shared<HandlerT>();
+        handler->SetTopicConfig(config);
+        handler->SetDeviceManager(m_device.get());
+        handler->Initialize(this, nullptr, nullptr);
+        m_handlers.push_back(handler);
+    }
+
+    template <typename HandlerT>
+    void AddEphemerisHandler(
+        const TopicConfig &config,
+        typename HandlerT::MessageCallback callback) {
+        auto handler = std::make_shared<HandlerT>();
+        handler->SetTopicConfig(config);
+        handler->SetMessageCallback(std::move(callback));
+        handler->SetDeviceManager(m_device.get());
+        handler->Initialize(this, nullptr, nullptr);
+        m_handlers.push_back(handler);
+    }
+
+    void QueryCurrentEphemerides() {
+        const uint16_t message_ids[] = {
+            lingao::xrtk::GpsEphHandler::kMessageId,
+            lingao::xrtk::GloEphHandler::kMessageId,
+            lingao::xrtk::BdsEphHandler::kMessageId,
+            lingao::xrtk::Bd3EphHandler::kMessageId,
+            lingao::xrtk::GalEphHandler::kMessageId,
+        };
+        for (const auto message_id : message_ids) {
+            if (!m_device->QueryOnce(message_id)) {
+                LGNSS_WARN(this, "Failed to query ephemeris message ID: %u",
+                           static_cast<unsigned>(message_id));
+            }
+        }
     }
 
     /**
@@ -190,8 +242,11 @@ private:
         auto bestnav_handler = std::make_shared<BestNavRosHandler>();
         bestnav_handler->SetTopicConfig(bestnav_config);
         bestnav_handler->SetBestPosTopicConfig(bestpos_config);
+        bestnav_handler->SetDeviceManager(m_device.get());
         bestnav_handler->Initialize(this, m_std_adapter, m_ntrip);
-        m_handlers.push_back(bestnav_handler);
+        if (bestnav_config.enabled || bestpos_config.enabled) {
+            m_handlers.push_back(bestnav_handler);
+        }
 
         // --- BESTNAVH ---
         auto bestnavh_config = LoadTopicConfig("BESTNAVH", "bestnavh", "gnss");
@@ -200,16 +255,79 @@ private:
         auto bestnavh_handler = std::make_shared<BestNavHRosHandler>();
         bestnavh_handler->SetTopicConfig(bestnavh_config);
         bestnavh_handler->SetBestPosTopicConfig(bestposh_config);
+        bestnavh_handler->SetDeviceManager(m_device.get());
         bestnavh_handler->Initialize(this, nullptr, nullptr);
-        m_handlers.push_back(bestnavh_handler);
+        if (bestnavh_config.enabled || bestposh_config.enabled) {
+            m_handlers.push_back(bestnavh_handler);
+        }
 
         // --- HEADING ---
         auto heading_config = LoadTopicConfig("HEADING", "heading", "gnss");
 
-        auto heading_handler = std::make_shared<HeadingRosHandler>();
-        heading_handler->SetTopicConfig(heading_config);
-        heading_handler->Initialize(this, nullptr, nullptr);
-        m_handlers.push_back(heading_handler);
+        AddHandler<HeadingRosHandler>(heading_config);
+
+        // --- 原始观测 ---
+        AddHandler<ObsvMRosHandler>(
+            LoadTopicConfig("OBSVM", "obsvm", "gnss", 10.0, false));
+
+        // --- 星历 ---
+        auto ephemeris_config = LoadTopicConfig(
+            "EPHEMERIS_SNAPSHOT", "ephemeris_snapshot", "gnss", 1.0, false);
+        if (ephemeris_config.enabled) {
+            m_ephemeris_cache = std::make_shared<EphemerisCache>();
+            m_ephemeris_cache->Initialize(
+                this, ephemeris_config.topic, ephemeris_config.frame_id);
+
+            TopicConfig element_config;
+            element_config.frame_id = ephemeris_config.frame_id;
+            element_config.enabled = false;
+
+            AddEphemerisHandler<GpsEphRosHandler>(
+                element_config,
+                [cache = m_ephemeris_cache](const rosmsg::GpsEph &message) {
+                    cache->Update(message);
+                });
+            AddEphemerisHandler<GloEphRosHandler>(
+                element_config,
+                [cache = m_ephemeris_cache](const rosmsg::GloEph &message) {
+                    cache->Update(message);
+                });
+            AddEphemerisHandler<BdsEphRosHandler>(
+                element_config,
+                [cache = m_ephemeris_cache](const rosmsg::BdsEph &message) {
+                    cache->Update(message);
+                });
+            AddEphemerisHandler<Bd3EphRosHandler>(
+                element_config,
+                [cache = m_ephemeris_cache](const rosmsg::Bd3Eph &message) {
+                    cache->Update(message);
+                });
+            AddEphemerisHandler<GalEphRosHandler>(
+                element_config,
+                [cache = m_ephemeris_cache](const rosmsg::GalEph &message) {
+                    cache->Update(message);
+                });
+        }
+
+        // --- 电离层 ---
+        AddHandler<GpsIonRosHandler>(
+            LoadTopicConfig("GPSION", "gpsion", "gnss", 1.0, false));
+        AddHandler<BdsIonRosHandler>(
+            LoadTopicConfig("BDSION", "bdsion", "gnss", 1.0, false));
+        AddHandler<Bd3IonRosHandler>(
+            LoadTopicConfig("BD3ION", "bd3ion", "gnss", 1.0, false));
+        AddHandler<GalIonRosHandler>(
+            LoadTopicConfig("GALION", "galion", "gnss", 1.0, false));
+
+        // --- UTC ---
+        AddHandler<GpsUtcRosHandler>(
+            LoadTopicConfig("GPSUTC", "gpsutc", "gnss", 1.0, false));
+        AddHandler<BdsUtcRosHandler>(
+            LoadTopicConfig("BDSUTC", "bdsutc", "gnss", 1.0, false));
+        AddHandler<Bd3UtcRosHandler>(
+            LoadTopicConfig("BD3UTC", "bd3utc", "gnss", 1.0, false));
+        AddHandler<GalUtcRosHandler>(
+            LoadTopicConfig("GALUTC", "galutc", "gnss", 1.0, false));
     }
 };
 

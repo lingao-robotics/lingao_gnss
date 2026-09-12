@@ -1,0 +1,25 @@
+# OBSVM 10 Hz + 组合星历/ION/UTC，保留 BESTNAV 作为结果对照。
+/**:
+  ros__parameters:
+    topics:
+      BESTNAV:   {enabled: true,  topic: bestnav,  frame_id: gnss, freq: 20.0}
+      BESTNAVH:  {enabled: true,  topic: bestnavh, frame_id: gnss, freq: 20.0}
+      HEADING:   {enabled: true,  topic: heading,  frame_id: gnss, freq: 20.0}
+
+      # BESTPOS 和 BESTPOSH 跟随对应 BESTNAV/BESTNAVH 频率
+      BESTPOS:   {enabled: true,  topic: bestpos,  frame_id: gnss}
+      BESTPOSH:  {enabled: true,  topic: bestposh, frame_id: gnss}
+      GPSFix:    {enabled: true,  topic: gps,      frame_id: gnss}
+      NavSatFix: {enabled: true,  topic: fix,      frame_id: gnss}
+
+      # 原始观测、星历、电离层及 UTC 默认关闭，录包请使用 raw_data 配置。
+      OBSVM:  {enabled: true, topic: obsvm,  frame_id: gnss, freq: 10.0}
+      EPHEMERIS_SNAPSHOT: {enabled: true, topic: ephemeris_snapshot, frame_id: gnss}
+      GPSION: {enabled: true, topic: gpsion, frame_id: gnss}
+      BDSION: {enabled: true, topic: bdsion, frame_id: gnss}
+      BD3ION: {enabled: true, topic: bd3ion, frame_id: gnss}
+      GALION: {enabled: true, topic: galion, frame_id: gnss}
+      GPSUTC: {enabled: true, topic: gpsutc, frame_id: gnss}
+      BDSUTC: {enabled: true, topic: bdsutc, frame_id: gnss}
+      BD3UTC: {enabled: true, topic: bd3utc, frame_id: gnss}
+      GALUTC: {enabled: true, topic: galutc, frame_id: gnss}

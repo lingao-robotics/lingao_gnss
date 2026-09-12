@@ -6,15 +6,20 @@
 
 #pragma once
 
+#include <atomic>
+#include <cstdint>
 #include <memory>
 #include <string>
 
 #include "lingao_gnss_driver/ros_api.hpp"
+#include "lingao_gnss_driver/ros_msgs.hpp"
 #include "lingao_xrtk_sdk/xrtk_device_manager.hpp"
 
 namespace lingao::ntrip {
 struct NtripConfig;
 class NtripReceiverManager;
+enum class NtripState;
+enum class NtripError;
 }  // namespace lingao::ntrip
 
 namespace lingao::gnss {
@@ -52,8 +57,34 @@ public:
     bool IsEnabled() const { return m_enabled; }
 
 private:
+    enum class Status : std::uint8_t {
+        Disabled = 0,
+        NotStarted = 1,
+        StatusTimeout = 2,
+        Connecting = 3,
+        Connected = 4,
+        Active = 5,
+        Disconnected = 6,
+        AuthError = 7,
+        MountpointError = 8,
+        StreamTimeout = 9,
+        OutputError = 10,
+        ConfigError = 11,
+    };
+
+    void SetStatus(Status status);
+    void PublishStatus();
+#if defined(LINGAO_GNSS_ENABLE_NTRIP)
+    static Status StatusFromState(lingao::ntrip::NtripState state);
+    static Status StatusFromError(lingao::ntrip::NtripError error);
+#endif
+
     RosNodeBase *m_node = nullptr;
     lingao::xrtk::XrtkDeviceManager *m_device = nullptr;
+    RosPublisher<rosmsg::UInt8> m_statusPublisher;
+    std::atomic<std::uint8_t> m_status{
+        static_cast<std::uint8_t>(Status::Disabled)};
+    RosTimer m_statusTimer;
 #if defined(LINGAO_GNSS_ENABLE_NTRIP)
     std::unique_ptr<lingao::ntrip::NtripReceiverManager> m_ntrip;
 #endif
