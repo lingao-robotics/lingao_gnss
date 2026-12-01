@@ -1,4 +1,4 @@
-# OBSVM 10 Hz + 组合星历/ION/UTC，保留 BESTNAV 作为结果对照。
+# OBSVM 和 BESTSAT 同为 10 Hz，保留组合星历/ION/UTC 与 BESTNAV。
 /**:
   ros__parameters:
     topics:
@@ -12,8 +12,8 @@
       GPSFix:    {enabled: true,  topic: gps,      frame_id: gnss}
       NavSatFix: {enabled: true,  topic: fix,      frame_id: gnss}
 
-      # 原始观测、星历、电离层及 UTC 默认关闭，录包请使用 raw_data 配置。
       OBSVM:  {enabled: true, topic: obsvm,  frame_id: gnss, freq: 10.0}
+      BESTSAT: {enabled: true, topic: bestsat, frame_id: gnss, freq: 10.0}
       EPHEMERIS_SNAPSHOT: {enabled: true, topic: ephemeris_snapshot, frame_id: gnss}
       GPSION: {enabled: true, topic: gpsion, frame_id: gnss}
       BDSION: {enabled: true, topic: bdsion, frame_id: gnss}
@@ -23,3 +23,8 @@
       BDSUTC: {enabled: true, topic: bdsutc, frame_id: gnss}
       BD3UTC: {enabled: true, topic: bd3utc, frame_id: gnss}
       GALUTC: {enabled: true, topic: galutc, frame_id: gnss}
+      GPSEPH: {enabled: true, topic: gpseph, frame_id: gnss}
+      GLOEPH: {enabled: true, topic: gloeph, frame_id: gnss}
+      BDSEPH: {enabled: true, topic: bdseph, frame_id: gnss}
+      BD3EPH: {enabled: true, topic: bd3eph, frame_id: gnss}
+      GALEPH: {enabled: true, topic: galeph, frame_id: gnss}

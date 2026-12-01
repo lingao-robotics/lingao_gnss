@@ -269,6 +269,8 @@ private:
         // --- 原始观测 ---
         AddHandler<ObsvMRosHandler>(
             LoadTopicConfig("OBSVM", "obsvm", "gnss", 10.0, false));
+        AddHandler<BestSatRosHandler>(
+            LoadTopicConfig("BESTSAT", "bestsat", "gnss", 10.0, false));
 
         // --- 星历 ---
         auto ephemeris_config = LoadTopicConfig(
@@ -278,32 +280,33 @@ private:
             m_ephemeris_cache->Initialize(
                 this, ephemeris_config.topic, ephemeris_config.frame_id);
 
-            TopicConfig element_config;
-            element_config.frame_id = ephemeris_config.frame_id;
-            element_config.enabled = false;
-
             AddEphemerisHandler<GpsEphRosHandler>(
-                element_config,
+                LoadTopicConfig("GPSEPH", "gpseph",
+                    ephemeris_config.frame_id, 1.0, false),
                 [cache = m_ephemeris_cache](const rosmsg::GpsEph &message) {
                     cache->Update(message);
                 });
             AddEphemerisHandler<GloEphRosHandler>(
-                element_config,
+                LoadTopicConfig("GLOEPH", "gloeph",
+                    ephemeris_config.frame_id, 1.0, false),
                 [cache = m_ephemeris_cache](const rosmsg::GloEph &message) {
                     cache->Update(message);
                 });
             AddEphemerisHandler<BdsEphRosHandler>(
-                element_config,
+                LoadTopicConfig("BDSEPH", "bdseph",
+                    ephemeris_config.frame_id, 1.0, false),
                 [cache = m_ephemeris_cache](const rosmsg::BdsEph &message) {
                     cache->Update(message);
                 });
             AddEphemerisHandler<Bd3EphRosHandler>(
-                element_config,
+                LoadTopicConfig("BD3EPH", "bd3eph",
+                    ephemeris_config.frame_id, 1.0, false),
                 [cache = m_ephemeris_cache](const rosmsg::Bd3Eph &message) {
                     cache->Update(message);
                 });
             AddEphemerisHandler<GalEphRosHandler>(
-                element_config,
+                LoadTopicConfig("GALEPH", "galeph",
+                    ephemeris_config.frame_id, 1.0, false),
                 [cache = m_ephemeris_cache](const rosmsg::GalEph &message) {
                     cache->Update(message);
                 });

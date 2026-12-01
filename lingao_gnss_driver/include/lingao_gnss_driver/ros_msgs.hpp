@@ -19,6 +19,7 @@
 #include "lingao_gnss_msgs/msg/best_extended_solution_status.hpp"
 #include "lingao_gnss_msgs/msg/bestnav.hpp"
 #include "lingao_gnss_msgs/msg/bestpos.hpp"
+#include "lingao_gnss_msgs/msg/bestsat.hpp"
 #include "lingao_gnss_msgs/msg/ephemeris_snapshot.hpp"
 #include "lingao_gnss_msgs/msg/galeph.hpp"
 #include "lingao_gnss_msgs/msg/galion.hpp"
@@ -50,6 +51,7 @@ using BdsIon = lingao_gnss_msgs::msg::BDSION;
 using BdsUtc = lingao_gnss_msgs::msg::BDSUTC;
 using BestNav = lingao_gnss_msgs::msg::BESTNAV;
 using BestPos = lingao_gnss_msgs::msg::BESTPOS;
+using BestSat = lingao_gnss_msgs::msg::BESTSAT;
 using EphemerisSnapshot = lingao_gnss_msgs::msg::EphemerisSnapshot;
 using GalEph = lingao_gnss_msgs::msg::GALEPH;
 using GalIon = lingao_gnss_msgs::msg::GALION;
@@ -84,6 +86,7 @@ using NavSatStatus = sensor_msgs::msg::NavSatStatus;
 #include <lingao_gnss_msgs/BDSUTC.h>
 #include <lingao_gnss_msgs/BESTNAV.h>
 #include <lingao_gnss_msgs/BESTPOS.h>
+#include <lingao_gnss_msgs/BESTSAT.h>
 #include <lingao_gnss_msgs/BestExtendedSolutionStatus.h>
 #include <lingao_gnss_msgs/EphemerisSnapshot.h>
 #include <lingao_gnss_msgs/GALEPH.h>
@@ -116,6 +119,7 @@ using BdsIon = lingao_gnss_msgs::BDSION;
 using BdsUtc = lingao_gnss_msgs::BDSUTC;
 using BestNav = lingao_gnss_msgs::BESTNAV;
 using BestPos = lingao_gnss_msgs::BESTPOS;
+using BestSat = lingao_gnss_msgs::BESTSAT;
 using EphemerisSnapshot = lingao_gnss_msgs::EphemerisSnapshot;
 using GalEph = lingao_gnss_msgs::GALEPH;
 using GalIon = lingao_gnss_msgs::GALION;

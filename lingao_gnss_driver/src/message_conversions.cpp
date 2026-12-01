@@ -165,6 +165,19 @@ void FillRosMessage(const lingao::xrtk::ObsvMData &input, rosmsg::ObsvM &output)
     }
 }
 
+void FillRosMessage(const lingao::xrtk::BestSatData &input, rosmsg::BestSat &output) {
+    output.entry_count = input.entry_count;
+    output.entries.resize(input.entries.size());
+    for (std::size_t i = 0; i < input.entries.size(); ++i) {
+        const auto &source = input.entries[i];
+        auto &entry = output.entries[i];
+        entry.satellite_system = source.satellite_system;
+        entry.satellite_id = source.satellite_id;
+        entry.status = source.status;
+        entry.signal_mask = source.signal_mask;
+    }
+}
+
 #define COPY_FIELD(name) output.name = input.name
 
 void FillRosMessage(const lingao::xrtk::GpsEphData &input, rosmsg::GpsEph &output) {

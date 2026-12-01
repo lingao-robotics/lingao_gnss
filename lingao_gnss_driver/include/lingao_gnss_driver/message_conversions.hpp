@@ -23,6 +23,7 @@
 #include "lingao_xrtk_sdk/handlers/satellite/gps/GpsEphHandler.hpp"
 #include "lingao_xrtk_sdk/handlers/satellite/gps/GpsIonHandler.hpp"
 #include "lingao_xrtk_sdk/handlers/satellite/gps/GpsUtcHandler.hpp"
+#include "lingao_xrtk_sdk/handlers/satellite_info/BestSatHandler.hpp"
 #include "lingao_xrtk_sdk/unicore_structs.hpp"
 
 namespace lingao::gnss {
@@ -39,6 +40,7 @@ double ResolveCarrierFrequencyHz(
     uint16_t system_frequency);
 
 void FillRosMessage(const lingao::xrtk::ObsvMData &input, rosmsg::ObsvM &output);
+void FillRosMessage(const lingao::xrtk::BestSatData &input, rosmsg::BestSat &output);
 void FillRosMessage(const lingao::xrtk::GpsEphData &input, rosmsg::GpsEph &output);
 void FillRosMessage(const lingao::xrtk::GloEphData &input, rosmsg::GloEph &output);
 void FillRosMessage(const lingao::xrtk::BdsEphData &input, rosmsg::BdsEph &output);

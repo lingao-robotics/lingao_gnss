@@ -1,14 +1,17 @@
 /**
  * @file satellite_ros_handlers.hpp
- * @brief N4 星历、电离层和 UTC ROS Handler 类型。
+ * @brief N4 卫星使用信息、星历、电离层和 UTC ROS Handler 类型。
  * @copyright Copyright (C) 2026, LingAo Robotics, INC.
  */
 
 #pragma once
 
 #include "lingao_gnss_driver/handlers/on_changed_ros_handler.hpp"
+#include "lingao_gnss_driver/handlers/on_time_ros_handler.hpp"
 
 namespace lingao::gnss {
+
+using BestSatRosHandler = OnTimeRosHandler<lingao::xrtk::BestSatHandler, rosmsg::BestSat>;
 
 using GpsEphRosHandler = OnChangedRosHandler<
     lingao::xrtk::GpsEphHandler, rosmsg::GpsEph, 256>;

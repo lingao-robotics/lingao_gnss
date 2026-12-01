@@ -11,6 +11,8 @@ set(LINGAO_GNSS_MSG_FILES
   BestExtendedSolutionStatus.msg
   BESTNAV.msg
   BESTPOS.msg
+  BESTSAT.msg
+  BESTSATEntry.msg
   EphemerisSnapshot.msg
   GALEPH.msg
   GALION.msg
@@ -39,6 +41,8 @@ set(LINGAO_GNSS_MSG_FILES_ROS2
   "msg/BestExtendedSolutionStatus.msg"
   "msg/BESTNAV.msg"
   "msg/BESTPOS.msg"
+  "msg/BESTSAT.msg"
+  "msg/BESTSATEntry.msg"
   "msg/EphemerisSnapshot.msg"
   "msg/GALEPH.msg"
   "msg/GALION.msg"

@@ -106,7 +106,6 @@ set(DRIVER_SOURCES
     src/handlers/bestnav_ros_handler.cpp
     src/handlers/bestnavh_ros_handler.cpp
     src/handlers/heading_ros_handler.cpp
-    src/handlers/obsvm_ros_handler.cpp
     src/std_msg_adapter.cpp
     src/ntrip_module.cpp
 )
@@ -164,7 +163,6 @@ if(BUILD_TESTING)
             test/gnss_message_conversions_test.cpp
             src/ephemeris_cache.cpp
             src/message_conversions.cpp
-            src/handlers/obsvm_ros_handler.cpp
         )
         if(TARGET gnss_message_conversions_test)
             target_include_directories(gnss_message_conversions_test PRIVATE
@@ -184,7 +182,6 @@ if(BUILD_TESTING)
             test/gnss_message_conversions_test.cpp
             src/ephemeris_cache.cpp
             src/message_conversions.cpp
-            src/handlers/obsvm_ros_handler.cpp
         )
         if(TARGET gnss_message_conversions_test)
             target_include_directories(gnss_message_conversions_test PRIVATE
